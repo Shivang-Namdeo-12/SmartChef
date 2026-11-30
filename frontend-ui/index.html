@@ -1,0 +1,101 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Chef – Your smart kitchen companion</title>
+<meta name="description" content="Scan your ingredients, get recipes you can cook right now, and cook step by step with an AI chef.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👨‍🍳</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css"></head><body>
+<header class="nav" id="nav"><a class="logo" href="#home"><span class="dot"></span>Smart Chef</a>
+<nav id="menu" aria-label="Main"><a href="#home">Home</a><a href="#scan">Scan</a><a href="#explore">Explore</a><a href="#how">How it works</a><a href="#feedback">Feedback</a><a href="#favs">My Recipes</a><a href="#" id="askBtn">Ask Chef</a></nav>
+<div class="navr"><div id="userBox"></div><button class="burger" id="burger" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button></div></header>
+<main>
+<div id="home" class="page on">
+
+<!-- SLIDE 1 · HERO -->
+<section class="slide hero-s" style="--hero:url(assets/hero.jpg)"><div class="in">
+ <div class="hero-l rv"><span class="kick">AI cooking assistant</span>
+  <h1>Cook something <em>great</em> with what you have.</h1>
+  <p>Smart Chef turns the ingredients in your kitchen into real recipes, then guides you step by step until dinner is served.</p>
+  <form id="searchForm" class="search"><input id="q" placeholder="What do you want to cook? e.g. paneer, pasta" aria-label="Recipe name"><button>Search</button></form>
+  <div class="chips" id="quick"></div>
+  <div class="cta-row"><a class="btn" href="#scan">Scan my ingredients</a><button class="ghost" id="surprise" type="button">🎲 Surprise me</button></div>
+  <ul class="trust"><li>📷 Scan your fridge</li><li>🍽️ Real recipes</li><li>👨‍🍳 AI guidance</li></ul>
+ </div>
+</div></section>
+
+<!-- SLIDE 2 · SCAN -->
+<section class="slide soft scan-s" id="scan"><div class="in">
+ <div class="banner rv"><img src="assets/scan-banner.jpg" width="1376" height="768" alt="Scan the ingredients you have at home. Smart Chef identifies them and prepares your dinner." loading="lazy"><a class="try" href="#scanbox" aria-label="Try it now: scan your ingredients"></a></div>
+ <a class="btn tryM" href="#scanbox">Try it now</a>
+ <div class="scancard rv" id="scanbox"><div class="sc-head"><span class="kick">Step 1</span><h2>Scan your ingredients</h2><p class="sub">Upload a photo of your fridge, pantry or chopping board. Smart Chef spots the ingredients and suggests recipes.</p></div>
+  <div class="sc-grid">
+   <label class="drop" id="drop"><input type="file" id="scan" accept="image/*" hidden><div class="dtxt"><b>📷 Click to upload a photo</b><span>JPG or PNG · we resize it for you</span></div></label>
+   <div class="sc-side"><h3>Or type what you have</h3>
+    <form id="ingForm" class="search"><input id="pi" placeholder="e.g. tomato, onion, egg" aria-label="Ingredient" maxlength="60"><button>Add</button></form>
+    <div class="chips" id="ingList"></div><button class="btn wide" id="findIng">Find recipes</button></div>
+  </div>
+ </div>
+</div></section>
+
+<!-- SLIDE 3 · EXPLORE -->
+<section class="slide" id="explore"><div class="in">
+ <div class="rv"><span class="kick">Step 2</span><h2 class="h2b">What do you want to eat?</h2><p class="sub">Pick a cuisine, a category or a dish.</p></div>
+ <h3 class="sh">Cuisines</h3><div class="tiles" id="cuTiles"></div>
+ <h3 class="sh">Categories</h3><div class="tiles" id="caTiles"></div>
+ <h3 class="sh">Popular dishes</h3><div class="picks" id="picks"></div>
+</div></section>
+
+<!-- SLIDE 4 · HOW IT WORKS -->
+<section class="slide soft" id="how"><div class="in">
+ <div class="rv"><span class="kick">Step 3</span><h2 class="h2b">Cook in 3 steps</h2><p class="sub">From a full fridge to a finished plate. Hover a photo and click “Change photo” to use your own.</p></div>
+ <div class="stepsrow" id="steps"></div>
+ <figure class="infog rv"><img src="assets/how.jpg" width="1376" height="768" alt="How Smart Chef works: 1 scan or search, 2 find your recipe, 3 cook and save" loading="lazy"></figure>
+ <h3 class="sh why-h">Why Smart Chef</h3><div class="whyrow" id="why"></div>
+ <div class="cta rv"><div><b>Ready to cook?</b><span>Upload a photo and get your first recipe in seconds.</span></div><a class="btn" href="#scan">Scan my ingredients</a></div>
+</div></section>
+
+<!-- SLIDE 5 · FEEDBACK -->
+<section class="slide fb" id="feedback"><div class="in"><div class="fbwrap">
+ <div class="fbtxt rv"><span class="kick">We read every message</span><h2 class="h2b">Help us make Smart Chef better</h2>
+  <p class="sub">Found a bug? Have an idea? Tell us what you think. Your feedback goes straight to our team.</p>
+  <ul class="fbpts"><li><b>💡 Ideas</b> What should we add next?</li><li><b>🐞 Problems</b> Something not working? Let us know.</li><li><b>❤ Kind words</b> We love hearing what you cooked.</li></ul></div>
+ <form class="fbform rv" id="fbForm" novalidate>
+  <div class="cats" role="radiogroup" aria-label="Feedback type">
+   <label class="cat"><input type="radio" name="cat" value="suggestion" checked><span>💡 Suggestion</span></label>
+   <label class="cat"><input type="radio" name="cat" value="bug"><span>🐞 Problem</span></label>
+   <label class="cat"><input type="radio" name="cat" value="compliment"><span>❤ Compliment</span></label>
+   <label class="cat"><input type="radio" name="cat" value="other"><span>💬 Other</span></label></div>
+  <div class="starrow"><span>How was your experience? <small>(optional)</small></span><div class="stars" id="stars" role="radiogroup" aria-label="Rating">
+   <button type="button" data-v="1" aria-label="1 star">★</button><button type="button" data-v="2" aria-label="2 stars">★</button><button type="button" data-v="3" aria-label="3 stars">★</button><button type="button" data-v="4" aria-label="4 stars">★</button><button type="button" data-v="5" aria-label="5 stars">★</button></div></div>
+  <div class="two"><input id="fbName" placeholder="Your name (optional)" maxlength="80" autocomplete="name" aria-label="Your name"><input id="fbEmail" type="email" placeholder="Email (optional)" maxlength="120" autocomplete="email" aria-label="Email"></div>
+  <textarea id="fbMsg" rows="5" maxlength="1000" placeholder="Write your feedback here…" aria-label="Your feedback" required></textarea>
+  <div class="count"><span id="fbCount">0</span>/1000</div>
+  <input class="hp" id="fbHp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <button class="btn wide" id="fbBtn">Send feedback</button><p class="fbnote" id="fbNote" role="status"></p>
+ </form></div></div></section>
+</div>
+
+<div id="results" class="page"><div class="in"><div class="pagebar"><button class="back" data-back>← Back</button><div><h1 id="resTitle"></h1><p class="sub" id="resSub"></p></div></div>
+ <div class="filters"></div><div class="grid" id="resGrid"></div></div></div>
+
+<div id="favs" class="page"><div class="in"><div class="pagebar"><button class="back" data-back>← Back</button><div><h1>My Recipes</h1><p class="sub">Dishes you saved.</p></div></div><div class="grid" id="favGrid"></div>
+ <h2>Recently cooked</h2><div class="grid" id="histGrid"></div>
+ <div class="head"><h2>Shopping list</h2><button class="ghost" id="clearShop">Clear</button></div><div class="shop" id="shop"></div></div></div>
+</main>
+<footer class="foot"><div class="in">
+ <div class="fgrid">
+  <div class="fbrand"><b class="logo"><span class="dot"></span>Smart Chef</b><p>Your AI kitchen companion. Scan what you have, find what to cook, and cook it step by step.</p><a class="btn" href="#scan">Scan my ingredients</a></div>
+  <div><h4>Explore</h4><a href="#scan">Scan ingredients</a><a href="#explore">Cuisines &amp; dishes</a><a href="#how">How it works</a><a href="#favs">My Recipes</a></div>
+  <div><h4>Popular cuisines</h4><a href="#r/cuisine/Indian">Indian</a><a href="#r/cuisine/Italian">Italian</a><a href="#r/cuisine/Mexican">Mexican</a><a href="#r/cuisine/Chinese">Chinese</a><a href="#r/cuisine/Thai">Thai</a></div>
+  <div><h4>Help</h4><a href="#feedback">Send feedback</a><a href="#" id="askFoot">Ask the chef</a><a href="#home">Back to top ↑</a></div>
+ </div>
+ <div class="fbar"><span>© <span id="yr">2026</span> Smart Chef · Cook smarter. Waste less.</span><span>Recipe photos by TheMealDB · AI by Google Gemini</span></div>
+</div></footer>
+<div class="modal" id="rm"><div class="sheet wide"><div class="mbar"><button class="back" id="mback">← Back</button></div><button class="x" data-close>×</button><div id="rbody"></div></div></div>
+<div class="modal" id="am"><div class="sheet"><button class="x" data-close>×</button>
+ <h3 id="atitle">Welcome back</h3><p class="sub">Sign in to save recipes.</p>
+ <form id="authForm"><input id="an" placeholder="Your name" hidden><input id="ae" type="email" placeholder="Email address" required><input id="ap" type="password" placeholder="Password" required minlength="6" maxlength="72"><button class="btn" id="asub">Sign in</button></form>
+ <small id="aerr" style="color:#c00"></small><p class="sub">Don't have an account? <a href="#" id="aswap" style="color:var(--g2);font-weight:700">Sign up</a></p></div></div>
+<aside id="chat"><div class="ch"><b>Chef Assistant</b><button data-closechat>×</button></div>
+<div id="msgs"></div><div class="sug" id="sug"></div>
+<form id="chatForm"><input id="ci" placeholder="Ask: substitute for butter?"><button>Send</button></form></aside>
+<div id="toast"></div><script src="config.js"></script><script src="site-config.js"></script><script src="app.js"></script></body></html>
