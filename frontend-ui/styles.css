@@ -252,3 +252,21 @@ html{-webkit-text-size-adjust:100%}body{overflow-x:hidden}img{max-width:100%}
 @media(max-width:380px){.grid{grid-template-columns:1fr}.fgrid{grid-template-columns:1fr}}
 
 .soft .whyrow div{background:#fff;box-shadow:0 10px 26px #0d3b3714;transition:transform .3s}.soft .whyrow div:hover{transform:translateY(-4px)}
+
+/* ===== v8: scan = image left / options right, veg marks, servings, timer ===== */
+.scan-s{align-items:center}
+.scan2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:stretch}
+.scanimg{position:relative;border-radius:30px;overflow:hidden;min-height:560px;display:flex;align-items:flex-end;background:#0d3b37;box-shadow:0 26px 60px #0d3b3740}
+.scanimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:80% center;transition:transform 1.2s}.scanimg:hover img{transform:scale(1.05)}
+.scanimg::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(7,38,35,.15) 25%,rgba(7,38,35,.9))}
+.scanimg .ovl{position:relative;z-index:2;color:#fff;padding:clamp(22px,4vw,38px)}.scanimg .ovl h2{margin:12px 0 8px;font-size:clamp(1.9rem,3.6vw,2.9rem);color:#fff}.scanimg .ovl p{margin:0;color:#d8eadf;max-width:36ch}
+.scanimg .kick{background:#ffffff26;color:#fff;border:1px solid #ffffff55;backdrop-filter:blur(4px)}
+.scan2 .scancard{margin-top:0;display:flex;flex-direction:column;gap:14px}.scan2 .scancard h2{margin:0;font-size:clamp(1.7rem,3vw,2.3rem);color:var(--g)}
+.scan2 .scancard .kick{align-self:flex-start}.scan2 .drop{min-height:190px}
+.or{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:.88rem}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.vm{position:absolute;left:10px;bottom:10px;width:18px;height:18px;border:2px solid #1b8a3c;background:#fff;border-radius:4px;z-index:2}.vm::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#1b8a3c}
+.serv{display:flex;align-items:center;gap:10px;margin:2px 0 12px;font-weight:500}.serv span{margin-right:auto;color:var(--mut)}
+.serv button{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:1.2rem;font-weight:700;cursor:pointer;color:var(--g);transition:.2s}.serv button:hover{background:var(--g);color:#fff}.serv b{min-width:1.6em;text-align:center;font-size:1.1rem}
+.timer{display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0;flex-wrap:wrap}.timer b{font:800 1.6rem "Bricolage Grotesque",sans-serif;color:var(--t);min-width:5ch}
+@media(max-width:960px){.scan2{grid-template-columns:minmax(0,1fr)}.scanimg{min-height:340px}}
+@media(max-width:640px){.scanimg{min-height:300px;border-radius:22px}.scan2 .scancard{padding:22px;border-radius:22px}}

@@ -412,28 +412,17 @@ router.post(
 
 
 // ------------------------------------
-// REAL DISH PHOTO (TheMealDB, cached) - used by Smart Chef UI
+// REAL DISH PHOTO (TheMealDB, cached) - vegetarian-safe
 // ------------------------------------
 const photoCache = new Map();
 const MEALDB = "https://www.themealdb.com/api/json/v1/1";
-const CAT_WORDS = [
-    ["Dessert", /cake|dessert|sweet|brownie|pudding|cookie|halwa|kheer|ice cream|pie|tart|churro/],
-    ["Breakfast", /breakfast|omelet|omelette|pancake|toast|paratha|poha|upma|egg/],
-    ["Pasta", /pasta|spaghetti|noodle|lasagna|macaroni/],
-    ["Seafood", /fish|prawn|shrimp|seafood|salmon|crab/],
-    ["Chicken", /chicken/],
-    ["Beef", /beef|steak/],
-    ["Lamb", /lamb|mutton/],
-    ["Pork", /pork|bacon|ham/],
-    ["Vegan", /vegan|tofu/],
-    ["Starter", /soup|starter|appetizer|salad/],
-    ["Side", /side|rice|fries|bread/],
-    ["Vegetarian", /veg|paneer|dal|lentil|potato|bean|rajma|chana|curry/]
-];
-const pickCategory = (name, type) => {
+const NONVEG_CATS = new Set(["Beef", "Chicken", "Lamb", "Pork", "Seafood", "Goat"]);
+const NONVEG_NAME = /\b(chicken|beef|mutton|lamb|goat|pork|bacon|ham|sausages?|fish|salmon|tuna|prawns?|shrimps?|crab|meat|egg|eggs|omelet+e?|keema|kebab)\b/i;
+const pickVegCategory = (name, type) => {
     const text = `${name} ${type}`.toLowerCase();
-    const hit = CAT_WORDS.find(([, re]) => re.test(text));
-    return hit ? hit[0] : "Miscellaneous";
+    if (/cake|dessert|sweet|brownie|pudding|cookie|halwa|kheer|pie|tart|gateau|ice cream/.test(text)) return "Dessert";
+    if (/vegan|tofu/.test(text)) return "Vegan";
+    return "Vegetarian";
 };
 
 router.get("/photo", async (req, res) => {
@@ -445,7 +434,8 @@ router.get("/photo", async (req, res) => {
     }
     const fromName = async (q) => {
         const r = await axios.get(`${MEALDB}/search.php`, { params: { s: q }, timeout: 6000 });
-        return r.data?.meals?.[0]?.strMealThumb || null;
+        const meal = (r.data?.meals || []).find((m) => !NONVEG_CATS.has(m.strCategory) && !NONVEG_NAME.test(m.strMeal));
+        return meal ? meal.strMealThumb : null;
     };
     const fromCategory = async (c) => {
         const r = await axios.get(`${MEALDB}/filter.php`, { params: { c }, timeout: 6000 });
@@ -467,7 +457,7 @@ router.get("/photo", async (req, res) => {
         if (url) break;
     }
     if (!url) {
-        try { url = await fromCategory(pickCategory(name, type)); } catch (e) { /* ignore */ }
+        try { url = await fromCategory(pickVegCategory(name, type)); } catch (e) { /* ignore */ }
     }
     if (url) photoCache.set(key, url);
     res.status(200).json({ url });

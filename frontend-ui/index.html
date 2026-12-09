@@ -12,27 +12,26 @@
 
 <!-- SLIDE 1 · HERO -->
 <section class="slide hero-s" style="--hero:url(assets/hero.jpg)"><div class="in">
- <div class="hero-l rv"><span class="kick">AI cooking assistant</span>
+ <div class="hero-l rv"><span class="kick">🌱 100% vegetarian · AI cooking assistant</span>
   <h1>Cook something <em>great</em> with what you have.</h1>
   <p>Smart Chef turns the ingredients in your kitchen into real recipes, then guides you step by step until dinner is served.</p>
-  <form id="searchForm" class="search"><input id="q" placeholder="What do you want to cook? e.g. paneer, pasta" aria-label="Recipe name"><button>Search</button></form>
+  <form id="searchForm" class="search"><input id="q" placeholder="What do you want to cook? e.g. paneer, dal, pasta" aria-label="Recipe name"><button>Search</button></form>
   <div class="chips" id="quick"></div>
   <div class="cta-row"><a class="btn" href="#scan">Scan my ingredients</a><button class="ghost" id="surprise" type="button">🎲 Surprise me</button></div>
-  <ul class="trust"><li>📷 Scan your fridge</li><li>🍽️ Real recipes</li><li>👨‍🍳 AI guidance</li></ul>
+  <ul class="trust"><li>📷 Scan your fridge</li><li>🥗 Pure veg recipes</li><li>👨‍🍳 AI guidance</li></ul>
  </div>
 </div></section>
 
-<!-- SLIDE 2 · SCAN -->
+<!-- SLIDE 2 · SCAN : image on the left, scan options on the right -->
 <section class="slide soft scan-s" id="scan"><div class="in">
- <div class="banner rv"><img src="assets/scan-banner.jpg" width="1376" height="768" alt="Scan the ingredients you have at home. Smart Chef identifies them and prepares your dinner." loading="lazy"><a class="try" href="#scanbox" aria-label="Try it now: scan your ingredients"></a></div>
- <a class="btn tryM" href="#scanbox">Try it now</a>
- <div class="scancard rv" id="scanbox"><div class="sc-head"><span class="kick">Step 1</span><h2>Scan your ingredients</h2><p class="sub">Upload a photo of your fridge, pantry or chopping board. Smart Chef spots the ingredients and suggests recipes.</p></div>
-  <div class="sc-grid">
-   <label class="drop" id="drop"><input type="file" id="scan" accept="image/*" hidden><div class="dtxt"><b>📷 Click to upload a photo</b><span>JPG or PNG · we resize it for you</span></div></label>
-   <div class="sc-side"><h3>Or type what you have</h3>
-    <form id="ingForm" class="search"><input id="pi" placeholder="e.g. tomato, onion, egg" aria-label="Ingredient" maxlength="60"><button>Add</button></form>
-    <div class="chips" id="ingList"></div><button class="btn wide" id="findIng">Find recipes</button></div>
-  </div>
+ <div class="scan2" id="scanbox">
+  <div class="scanimg rv"><img src="assets/scan-banner.jpg" width="1376" height="768" alt="Scanning fresh vegetables with the Smart Chef app" loading="lazy">
+   <div class="ovl"><span class="kick">🌱 100% vegetarian</span><h2>Snap your fridge.<br>We'll plan dinner.</h2><p>Smart Chef spots your ingredients and finds recipes you can cook right now.</p></div></div>
+  <div class="scancard rv"><span class="kick">Step 1</span><h2>Scan your ingredients</h2><p class="sub">Upload a photo of your fridge, pantry or chopping board.</p>
+   <label class="drop" id="drop"><input type="file" id="scanFile" accept="image/*" hidden><div class="dtxt"><b>📷 Click to upload a photo</b><span>JPG or PNG · we resize it for you</span></div></label>
+   <div class="or"><span>or type what you have</span></div>
+   <form id="ingForm" class="search"><input id="pi" placeholder="e.g. tomato, onion, paneer" aria-label="Ingredient" maxlength="60"><button>Add</button></form>
+   <div class="chips" id="ingList"></div><button class="btn wide" id="findIng">Find recipes</button></div>
  </div>
 </div></section>
 

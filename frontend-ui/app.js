@@ -5,6 +5,12 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const L=(k,d)=>{try{return JSON.parse(localStorage.getItem('sc_'+k))??d}catch{return d}},W=(k,v)=>localStorage.setItem('sc_'+k,JSON.stringify(v));
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2400)};
+/* ---- vegetarian-only mode ---- */
+const ALLOW_EGGS=false; // set to true if you want egg dishes to be allowed
+const NONVEG=new RegExp('\\b(chicken|beef|mutton|lamb|goat|pork|bacon|ham|sausages?|salami|pepperoni|fish|salmon|tuna|cod|prawns?|shrimps?|crab|lobster|squid|anchov\\w*|turkey|duck|meat|meatballs?|mince|steak|oysters?|mussels?|clams?|gelatin|lard'+(ALLOW_EGGS?'':'|eggs?|omelet+e?')+')\\b','i');
+const isVeg=r=>!NONVEG.test([r.name,...(r.ingredients||[]).map(i=>typeof i=='string'?i:i.name)].join(' | '));
+const veg=l=>(l||[]).filter(isVeg);
+const VEGMSG='🌱 No vegetarian recipes found. Smart Chef shows only vegetarian dishes, so try paneer, dal, pasta or a veg curry.';
 let user=L('user',null),token=localStorage.getItem('token'),favs=[],cur=null,guide=null,gi=0,signup=false,ings=L('ing',[]);
 
 async function api(path,{method='GET',body,form}={}){
@@ -18,7 +24,7 @@ const safe=async(f,fb=[])=>{try{return await f()}catch(e){toast(e.message);retur
 const mem={};
 async function photoUrl(r){const k=String(r.name);if(mem[k]!==undefined)return mem[k];
  mem[k]=(async()=>{try{const u=(await api(`/recipes/photo?name=${encodeURIComponent(r.name)}&type=${encodeURIComponent(r.meal_type||r.cuisine||'')}`)).url;if(u)return u}catch{}
-  try{const j=await(await fetch('https://www.themealdb.com/api/json/v1/1/search.php?s='+encodeURIComponent(r.name))).json();return j.meals?.[0]?.strMealThumb||null}catch{return null}})();return mem[k]}
+  try{const j=await(await fetch('https://www.themealdb.com/api/json/v1/1/search.php?s='+encodeURIComponent(r.name))).json();return(j.meals||[]).find(m=>!['Beef','Chicken','Lamb','Pork','Seafood','Goat'].includes(m.strCategory)&&!NONVEG.test(m.strMeal))?.strMealThumb||null}catch{return null}})();return mem[k]}
 const hydrate=()=>$$('[data-photo]').forEach(el=>setPhoto(el,{name:el.dataset.photo,meal_type:''},'/large'));
 async function setPhoto(el,r,size='/medium'){const u=await photoUrl(r);if(u)el.style.backgroundImage=`url("${u}${size}")`}
 const mins=r=>(+r.prep_time||0)+(+r.cook_time||0);
@@ -53,7 +59,7 @@ $('#authForm').onsubmit=async e=>{e.preventDefault();const email=$('#ae').value.
   $('#am').classList.remove('on');userBox();fbPrefill();await loadFavs();toast('Welcome, '+user.name+' 👋');route()}catch(er){$('#aerr').textContent=er.message}};
 const modalOpen=()=>$('#rm').classList.contains('on');
 function showModal(){if(!modalOpen()){$('#rm').classList.add('on');document.body.style.overflow='hidden';history.pushState({m:1},'')}$('#rm').firstElementChild.scrollTop=0}
-function hideModal(){$('#rm').classList.remove('on');document.body.style.overflow=''}
+function hideModal(){clearInterval(tmr);$('#rm').classList.remove('on');document.body.style.overflow=''}
 function closeModal(){history.state&&history.state.m?history.back():hideModal()}
 addEventListener('popstate',()=>{if(modalOpen())hideModal()});
 const shut=m=>m.id=='rm'?closeModal():m.classList.remove('on');
@@ -66,7 +72,7 @@ const need=()=>token||(authOpen(),false);
 const isFav=id=>favs.some(f=>f.recipeId==String(id));
 function card(r,badge){const d=document.createElement('div');d.className='card';
  d.innerHTML=`${badge?`<span class="badge">${esc(badge)}</span>`:''}<button class="heart ${isFav(r.id)?'on':''}" aria-label="Save to favourites">${isFav(r.id)?'♥':'♡'}</button>
- <div class="pic"></div><div class="ov">${esc([r.cuisine,r.difficulty].filter(Boolean).join(' · ')||'Recipe')}<span>View recipe</span></div>
+ <div class="pic"><i class="vm" title="Vegetarian"></i></div><div class="ov">${esc([r.cuisine,r.difficulty].filter(Boolean).join(' · ')||'Recipe')}<span>View recipe</span></div>
  <h4>${esc(r.name)}</h4><p>${[r.cuisine||r.meal_type,mins(r)&&mins(r)+' mins',r.servings&&r.servings+' servings'].filter(Boolean).map(esc).join(' · ')}</p>`;
  setPhoto(d.querySelector('.pic'),r);d.querySelector('.heart').onclick=e=>{e.stopPropagation();toggleFav(r,e.currentTarget)};d.onclick=()=>openRecipe(r);return d}
 function fill(el,list,badge=()=>0,empty='Nothing found. Try another search.'){el.innerHTML='';list.length?list.forEach(r=>el.append(card(r,badge(r)))):el.innerHTML=`<div class="empty">${empty}</div>`}
@@ -89,52 +95,62 @@ const scrollTo_=el=>el.scrollIntoView({behavior:'smooth',block:'start'});
 const LAST={},fil={quick:0,easy:0,veg:0};
 const FILTERS=[['quick','Under 30 min'],['easy','Easy'],['veg','Vegetarian']];
 const keep=r=>(!fil.quick||(mins(r)>0&&mins(r)<=30))&&(!fil.easy||/easy/i.test(r.difficulty||''))&&(!fil.veg||(r.dietary_tags||[]).some(t=>/vegetarian|vegan/i.test(t)));
-function render(p){const L_=LAST[p];if(!L_)return;const l=L_.list.filter(keep);fill($(`#${p}Grid`),l,L_.badge,L_.list.length?'No recipes match these filters.':'No recipes found. Try another search.')}
-function showList(p,list,badge){LAST[p]={list,badge};render(p)}
+function render(p){const L_=LAST[p];if(!L_)return;const l=L_.list.filter(keep);fill($(`#${p}Grid`),l,L_.badge,L_.list.length?'No recipes match these filters.':(L_.msg||'No recipes found. Try another search.'))}
+function showList(p,list,badge,msg){LAST[p]={list,badge,msg};render(p)}
 $$('.filters').forEach(f=>{FILTERS.forEach(([k,t])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.dataset.f=k;b.onclick=()=>{fil[k]=+!fil[k];$$('.filters button').forEach(x=>x.classList.toggle('on',!!fil[x.dataset.f]));Object.keys(LAST).forEach(render)};f.append(b)})});
-const search=async q=>(await api('/recipes/search?query='+encodeURIComponent(q))).data||[];
-const byIng=async l=>(await api('/recipes/by-ingredients',{method:'POST',body:{ingredients:l}})).recipes||[];
+const search=async q=>veg((await api('/recipes/search?query='+encodeURIComponent(q))).data);
+const byIng=async l=>veg((await api('/recipes/by-ingredients',{method:'POST',body:{ingredients:l}})).recipes);
 const runSearch=(q,kind='search')=>nav(`r/${kind}/${encodeURIComponent(q)}`);
 const TITLES={search:q=>`Results for “${q}”`,dish:q=>`Recipes for “${q}”`,cuisine:q=>`${q} cuisine`,category:q=>`${q} recipes`};
 async function loadResults(kind,q){const ing=kind=='ingredients';
  $('#resTitle').textContent=ing?'Recipes you can make':(TITLES[kind]||TITLES.search)(q);$('#resSub').textContent=ing?'Based on: '+ings.join(', '):'';
  if(ing&&!ings.length){toast('Add at least one ingredient first');return goBack()}
- skel($('#resGrid'));showList('res',await safe(()=>ing?byIng(ings.slice(0,5)):search(q)),ing?match:undefined)}
+ if(!ing&&NONVEG.test(q)){showList('res',[],undefined,VEGMSG);return}
+ skel($('#resGrid'));showList('res',await safe(()=>ing?byIng(ings.slice(0,5)):search(q)),ing?match:undefined,VEGMSG)}
 $('#searchForm').onsubmit=e=>{e.preventDefault();const q=$('#q').value.trim();q&&runSearch(q)};
 
 function renderIngs(){$('#ingList').innerHTML=ings.length?ings.map((p,i)=>`<span class="chip">${esc(p)}<b data-i="${i}">×</b></span>`).join(''):'<span class="sub">Nothing added yet. Type an ingredient or scan your fridge.</span>';
  $$('#ingList b').forEach(b=>b.onclick=()=>{ings.splice(+b.dataset.i,1);W('ing',ings);renderIngs()})}
-const addIng=l=>{l.flatMap(x=>String(x).split(',')).map(x=>x.trim().toLowerCase()).filter(x=>x&&!ings.includes(x)).forEach(x=>ings.push(x));W('ing',ings);renderIngs()};
+const addIng=l=>{const skip=[];l.flatMap(x=>String(x).split(',')).map(x=>x.trim().toLowerCase()).filter(x=>x&&!ings.includes(x)).filter(x=>NONVEG.test(x)?(skip.push(x),false):true).forEach(x=>ings.push(x));W('ing',ings);renderIngs();if(skip.length)toast('🌱 Skipped non-veg items: '+skip.join(', '))};
 $('#ingForm').onsubmit=e=>{e.preventDefault();addIng([$('#pi').value]);$('#pi').value=''};
 function findByIng(){if(!ings.length)return toast('Add at least one ingredient first');nav('r/ingredients')}
 $('#findIng').onclick=findByIng;
 const toBlob=f=>new Promise(res=>{const im=new Image();im.onload=()=>{const s=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>res(b||f),'image/jpeg',.85)};im.onerror=()=>res(f);im.src=URL.createObjectURL(f)});
-$('#scan').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#drop').style.backgroundImage=`url(${URL.createObjectURL(f)})`;toast('Identifying your ingredients…');
+$('#scanFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#drop').style.backgroundImage=`url(${URL.createObjectURL(f)})`;toast('Identifying your ingredients…');
  try{const fd=new FormData();fd.append('image',await toBlob(f),'photo.jpg');const r=await api('/upload/ingredients',{method:'POST',form:fd});
   const got=r.ingredients||[];if(!got.length)toast('No ingredients found. Try a clearer photo.');else{addIng(got);toast(`Found ${got.length} ingredients 📷`);findByIng()}}catch(er){toast(er.message)}e.target.value=''};
+
+/* ---------- cooking timer ---------- */
+let tmr=null;
+const stepMinutes=t=>{const m=/(\d+)(?:\s*(?:-|–|to)\s*(\d+))?\s*(?:minutes?|mins?)\b/i.exec(t||'');return m?Math.min(+(m[2]||m[1]),180):0};
+function beep(){try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();setTimeout(()=>{o.stop();c.close()},900)}catch{}}
+function startTimer(min){clearInterval(tmr);let s=min*60;const el=$('#tm');const tick=()=>{if(!el.isConnected){clearInterval(tmr);return}el.textContent='⏱ '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');if(s--<=0){clearInterval(tmr);beep();toast('⏰ Timer finished!')}};tick();tmr=setInterval(tick,1000)}
 
 /* ---------- shopping list ---------- */
 let shop=L('shop',[]);
 function renderShop(){$('#shop').innerHTML=shop.length?shop.map((s,i)=>`<label class="shopi"><input type="checkbox" data-i="${i}">${esc(s)}</label>`).join(''):'<span class="sub">Empty. Open a recipe and tap “+ Shopping list”.</span>';
  $$('#shop input').forEach(c=>c.onchange=()=>{shop.splice(+c.dataset.i,1);W('shop',shop);renderShop()})}
 $('#clearShop').onclick=()=>{shop=[];W('shop',shop);renderShop()};
-$('#surprise').onclick=async()=>{const w=['chicken','paneer','pasta','rice','egg','potato','dal','cake'];const l=await safe(()=>search(w[Math.random()*w.length|0]));l.length&&openRecipe(l[Math.random()*l.length|0])};
+$('#surprise').onclick=async()=>{const w=['paneer','pasta','rice','potato','dal','cake','soup','salad'];const l=await safe(()=>search(w[Math.random()*w.length|0]));l.length&&openRecipe(l[Math.random()*l.length|0])};
 
 /* ---------- recipe + AI cooking guide ---------- */
-function openRecipe(r){cur=r;guide=null;const ins=r.instructions||[],list=r.ingredients||[],nm=i=>typeof i=='string'?i:i.name;
+function openRecipe(r){cur=r;guide=null;clearInterval(tmr);let serv=+r.servings||2;const base=serv;const ins=r.instructions||[],list=r.ingredients||[],nm=i=>typeof i=='string'?i:i.name;
  $('#rbody').innerHTML=`<div class="rpic" id="rpic"></div><div class="rin"><h2>${esc(r.name)}</h2><p class="sub">${esc(r.description||'')}</p>
  <div class="tags">${[r.cuisine,r.meal_type,r.difficulty,mins(r)&&mins(r)+' mins',r.servings&&r.servings+' servings',r.calories_per_serving&&r.calories_per_serving+' cal',...(r.dietary_tags||[])].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('')}</div>
  <div class="acts"><button class="btn" id="cookBtn">Cook with AI chef</button><button class="ghost" id="favBtn">${isFav(r.id)?'♥ Saved':'♡ Save recipe'}</button><button class="ghost" id="askRec">Ask a question</button><button class="ghost" id="shopBtn">+ Shopping list</button></div>
- <div class="cols"><div class="box"><h3>Ingredients</h3>${list.map(i=>`<div class="ing ${ings.some(p=>nm(i).toLowerCase().includes(p))?'have':''}">${esc(nm(i))}<span>${esc(typeof i=='string'?'':[i.quantity,i.unit].filter(Boolean).join(' '))}</span></div>`).join('')}</div>
+ <div class="cols"><div class="box"><h3>Ingredients</h3><div class="serv"><span>Servings</span><button type="button" id="sm" aria-label="Fewer servings">−</button><b id="sv">${serv}</b><button type="button" id="sp" aria-label="More servings">+</button></div><div id="ingbox"></div></div>
  <div class="box"><h3>Method</h3>${ins.map((s,k)=>`<div class="st"><i>${k+1}</i><div>${esc(s)}</div></div>`).join('')}</div></div></div>`;
- setPhoto($('#rpic'),r,'');$('#favBtn').onclick=()=>toggleFav(r);$('#cookBtn').onclick=startGuide;$('#askRec').onclick=()=>openChat(true);$('#shopBtn').onclick=()=>{const miss=list.map(nm).filter(n=>!ings.some(p=>n.toLowerCase().includes(p))&&!shop.includes(n));shop.push(...miss);W('shop',shop);toast(miss.length?`Added ${miss.length} items to your shopping list 🛒`:'You already have everything!')};inGuide=false;$('#mback').textContent='← Back';showModal()}
+ setPhoto($('#rpic'),r,'');
+ const sc=q=>{q=String(q??'').trim();const f=serv/base;if(f==1)return q;let m;if(/^\d+(\.\d+)?$/.test(q))return String(+(q*f).toFixed(2));if(m=/^(\d+)\/(\d+)$/.exec(q))return String(+((m[1]/m[2])*f).toFixed(2));return q};
+ const ingBox=()=>{$('#ingbox').innerHTML=list.map(i=>`<div class="ing ${ings.some(p=>nm(i).toLowerCase().includes(p))?'have':''}">${esc(nm(i))}<span>${esc(typeof i=='string'?'':[sc(i.quantity),i.unit].filter(Boolean).join(' '))}</span></div>`).join('');$('#sv').textContent=serv};
+ $('#sm').onclick=()=>{serv=Math.max(1,serv-1);ingBox()};$('#sp').onclick=()=>{serv=Math.min(24,serv+1);ingBox()};ingBox();$('#favBtn').onclick=()=>toggleFav(r);$('#cookBtn').onclick=startGuide;$('#askRec').onclick=()=>openChat(true);$('#shopBtn').onclick=()=>{const miss=list.map(nm).filter(n=>!ings.some(p=>n.toLowerCase().includes(p))&&!shop.includes(n));shop.push(...miss);W('shop',shop);toast(miss.length?`Added ${miss.length} items to your shopping list 🛒`:'You already have everything!')};inGuide=false;$('#mback').textContent='← Back';showModal()}
 async function startGuide(){inGuide=true;$('#mback').textContent='← Back to recipe';$('#rbody').innerHTML=`<div class="gstep"><h3>Preparing your recipe…</h3><p class="sub">Our AI chef is writing a step-by-step guide for ${esc(cur.name)}.</p></div>`;
  try{guide=(await api('/cooking/start',{method:'POST',body:{recipe:cur}})).cookingGuide;gi=0;renderGuide()}catch(e){toast(e.message);openRecipe(cur)}}
-function renderGuide(){const s=guide.steps,x=s[gi],last=gi==s.length-1;
+function renderGuide(){clearInterval(tmr);const s=guide.steps,x=s[gi],last=gi==s.length-1,mn=stepMinutes(x.instruction);
  $('#rbody').innerHTML=`<div class="gstep"><div class="prog"><i style="width:${(gi+1)/s.length*100}%"></i></div><p class="sub">Step ${gi+1} of ${s.length} · ${esc(guide.recipeName||cur.name)}</p>
- <h3>${esc(x.title)}</h3><p>${esc(x.instruction)}</p>${x.tip?`<div class="tip"><b>Pro tip:</b> ${esc(x.tip)}</div>`:''}
+ <h3>${esc(x.title)}</h3><p>${esc(x.instruction)}</p>${mn?`<div class="timer"><button class="ghost" id="tbtn" type="button">⏱ Start ${mn}-min timer</button><b id="tm"></b></div>`:''}${x.tip?`<div class="tip"><b>Pro tip:</b> ${esc(x.tip)}</div>`:''}
  <div class="acts" style="justify-content:center"><button class="ghost" id="gp" ${gi?'':'disabled'}>← Previous</button><button class="ghost" id="ga">Ask chef</button><button class="btn" id="gn">${last?'Finish cooking 🎉':'Next →'}</button></div></div>`;
- $('#gp').onclick=()=>{gi--;renderGuide()};$('#ga').onclick=()=>openChat(true);
+ $('#tbtn')&&($('#tbtn').onclick=()=>startTimer(mn));$('#gp').onclick=()=>{gi--;renderGuide()};$('#ga').onclick=()=>openChat(true);
  $('#gn').onclick=async()=>{if(!last){gi++;return renderGuide()}
   try{await api('/cooking-history',{method:'POST',body:{recipe:cur}});toast('🎉 Saved to your cooking history!')}catch(e){toast(e.message)}closeModal()}}
 
@@ -150,9 +166,9 @@ async function ask(q){say(q,'u');const t=say('…');
 
 
 /* ---------- explore: cuisines, categories, dishes ---------- */
-const PICKS=[['Paneer','Palak Paneer'],['Pasta','Spaghetti Bolognese'],['Biryani','Chicken Biryani'],['Pizza','Pizza'],['Burger','Burger'],['Cake','Chocolate Cake'],['Salad','Salad'],['Soup','Soup'],['Dal','Dal Fry'],['Noodles','Noodles']];
-const CUIS=[['Indian','Dal Fry'],['Italian','Lasagne'],['Mexican','Tacos'],['Chinese','Kung Pao Chicken'],['Thai','Pad Thai'],['Japanese','Sushi'],['French','Ratatouille'],['Greek','Moussaka'],['Spanish','Paella'],['Turkish','Kebab'],['American','Burger'],['British','Fish and Chips']];
-const CATS=[['Breakfast','Pancakes'],['Chicken','Chicken Handi'],['Beef','Beef Stew'],['Seafood','Salmon'],['Pasta','Spaghetti Bolognese'],['Dessert','Chocolate Gateau'],['Vegetarian','Vegetable Curry'],['Vegan','Vegan Lasagna'],['Starter','Soup'],['Side','Rice']];
+const PICKS=[['Paneer','Palak Paneer'],['Pasta','Spicy Arrabiata Penne'],['Pizza','Pizza Express Margherita'],['Dal','Dal fry'],['Rajma','Rajma'],['Cake','Chocolate Gateau'],['Salad','Greek Salad'],['Soup','Vegetable Soup'],['Samosa','Samosa'],['Noodles','Vegetable Noodles']];
+const CUIS=[['Indian','Dal fry'],['Italian','Spicy Arrabiata Penne'],['Mexican','Vegetarian Casserole'],['Chinese','Vegetable Noodles'],['Thai','Thai Vegetable Curry'],['Japanese','Vegetable Tempura'],['French','Ratatouille'],['Greek','Greek Salad'],['Spanish','Spanish Tortilla'],['Turkish','Turkish Lentil Soup'],['American','Pancakes'],['British','Vegetable Pie']];
+const CATS=[['Breakfast','Pancakes'],['Paneer','Palak Paneer'],['Dal','Dal fry'],['Pasta','Spicy Arrabiata Penne'],['Dessert','Chocolate Gateau'],['Vegan','Vegan Lasagna'],['Starter','Vegetable Soup'],['Side','Rice']];
 function tiles(el,list,suffix){el.innerHTML='';list.forEach(([label,ph])=>{const d=document.createElement('div');d.className='tile';d.innerHTML=`<span>${esc(label)}</span>`;setPhoto(d,{name:ph,meal_type:label});d.onclick=()=>runSearch(label,suffix);el.append(d)})}
 function picks(){$('#picks').innerHTML='';PICKS.forEach(([label,ph])=>{const d=document.createElement('div');d.className='pick';d.innerHTML=`<i></i>${esc(label)}`;setPhoto(d.firstChild,{name:ph,meal_type:label});d.onclick=()=>runSearch(label,'dish');$('#picks').append(d)})}
 
@@ -171,7 +187,7 @@ function stepsUI(){const S=window.SITE||{steps:[],features:[]},saved=L('stepimg'
 
 /* ---------- init ---------- */
 (async()=>{userBox();renderIngs();picks();stepsUI();tiles($('#cuTiles'),CUIS,'cuisine');tiles($('#caTiles'),CATS,'category');
- ['Paneer','Pasta','Chicken curry','Chocolate cake','Omelette'].forEach(t=>{const c=document.createElement('span');c.className='chip';c.textContent=t;c.onclick=()=>{$('#q').value=t;runSearch(t)};$('#quick').append(c)});
+ ['Paneer','Pasta','Dal','Veg biryani','Pizza'].forEach(t=>{const c=document.createElement('span');c.className='chip';c.textContent=t;c.onclick=()=>{$('#q').value=t;runSearch(t)};$('#quick').append(c)});
  if(token)await loadFavs();hydrate();route();
  const io='IntersectionObserver'in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('shown');io.unobserve(e.target)}}),{threshold:.12}):null;
  $$('.rv').forEach(el=>io?io.observe(el):el.classList.add('shown'))})();
